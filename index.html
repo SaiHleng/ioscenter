@@ -1,29 +1,40 @@
-
-
-
-
-Boss Baby
-Pro
-
-
-ios_control_center_key_magic-v2
-
-Export
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Control Center" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="theme-color" content="#000000" />
   <title>Control Center</title>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; }
+    :root {
+      --gap: 14px;
+      --tile-bg: rgba(38, 38, 42, 0.62);
+      --tile-border: 1px solid rgba(255, 255, 255, 0.09);
+      --accent-orange: #ff9f0a;
+      --accent-green: #30d158;
+      --accent-blue: #0a84ff;
+      --accent-red: #ff3b30;
+      --accent-purple: #5e5ce6;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
     html, body {
       width: 100%;
       height: 100%;
+      height: 100dvh;
       overflow: hidden;
       background: #000;
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Pyidaungsu", "Segoe UI", Roboto, sans-serif;
@@ -41,6 +52,7 @@ Export
       filter: blur(28px) brightness(0.65);
       transform: scale(1.15);
       z-index: 1;
+      pointer-events: none;
     }
 
     #brightnessOverlay {
@@ -74,6 +86,7 @@ Export
       margin: 0 auto;
       transform: translateY(-100%);
       transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
     }
     #ccContainer.open { transform: translateY(0); }
 
@@ -85,12 +98,15 @@ Export
       font-weight: 600;
       margin-bottom: 18px;
       padding: 0 4px;
+      flex-shrink: 0;
     }
     .status-icons { display: flex; align-items: center; gap: 6px; }
-    .status-icons svg { width: 16px; height: 16px; fill: #fff; }
+    .status-icons svg { width: 16px; height: 16px; fill: #fff; transition: opacity 0.15s ease; }
+
     .battery {
-      width: 24px; height: 12px;
-      border: 1.5px solid rgba(255,255,255,0.85);
+      width: 24px;
+      height: 12px;
+      border: 1.5px solid rgba(255, 255, 255, 0.85);
       border-radius: 3.5px;
       padding: 1.5px;
       position: relative;
@@ -98,37 +114,54 @@ Export
     .battery::after {
       content: "";
       position: absolute;
-      right: -3.5px; top: 3px;
-      width: 2px; height: 4px;
-      background: rgba(255,255,255,0.85);
+      right: -3.5px;
+      top: 3px;
+      width: 2px;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.85);
       border-radius: 0 1px 1px 0;
     }
-    .battery-fill { width: 78%; height: 100%; background: #fff; border-radius: 1.5px; }
+    .battery-fill {
+      width: 78%;
+      height: 100%;
+      background: #fff;
+      border-radius: 1.5px;
+    }
 
+    /* Perfect proportional iOS grid across all screen sizes */
     .cc-grid {
+      --cell: calc((min(100vw, 430px) - 44px - (var(--gap) * 3)) / 4);
+      container-type: inline-size;
       display: grid;
       grid-template-columns: repeat(4, 1fr);
-      gap: 14px;
+      grid-auto-rows: var(--cell);
+      gap: var(--gap);
       width: 100%;
+    }
+    @supports (width: 1cqi) {
+      .cc-grid {
+        --cell: calc((100cqi - (var(--gap) * 3)) / 4);
+      }
     }
 
     .tile {
-      background: rgba(38, 38, 42, 0.62);
+      background: var(--tile-bg);
+      border: var(--tile-border);
       backdrop-filter: blur(30px) saturate(180%);
       -webkit-backdrop-filter: blur(30px) saturate(180%);
       border-radius: 22px;
       position: relative;
       overflow: hidden;
-      transition: transform 0.12s ease, background 0.15s ease;
+      transition: transform 0.12s ease, background 0.15s ease, color 0.15s ease;
     }
     body.ios18 .tile.btn-1x1 { border-radius: 50%; }
     body.ios18 .tile.pill-2x1 { border-radius: 999px; }
+    body.ios18 .tile.slider-1x2 { border-radius: 36px; }
     .tile.pressed { transform: scale(0.91); }
 
     .conn-tile {
       grid-column: span 2;
       grid-row: span 2;
-      aspect-ratio: 1 / 1;
       padding: 12px;
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -137,7 +170,8 @@ Export
       place-items: center;
     }
     .conn-btn {
-      width: 100%; height: 100%;
+      width: 100%;
+      height: 100%;
       border-radius: 50%;
       background: rgba(255, 255, 255, 0.14);
       display: grid;
@@ -145,15 +179,14 @@ Export
       transition: background 0.15s ease, transform 0.1s ease;
     }
     .conn-btn svg { width: 24px; height: 24px; fill: #fff; }
-    .conn-btn.active-orange { background: #ff9f0a; }
-    .conn-btn.active-green { background: #30d158; }
-    .conn-btn.active-blue { background: #0a84ff; }
+    .conn-btn.active-orange { background: var(--accent-orange); }
+    .conn-btn.active-green { background: var(--accent-green); }
+    .conn-btn.active-blue { background: var(--accent-blue); }
     .conn-btn.pressed { transform: scale(0.86); }
 
     .media-tile {
       grid-column: span 2;
       grid-row: span 2;
-      aspect-ratio: 1 / 1;
       padding: 16px 14px;
       display: flex;
       flex-direction: column;
@@ -162,51 +195,58 @@ Export
       text-align: center;
     }
     .media-top { width: 100%; display: flex; justify-content: flex-end; }
-    .media-title { font-size: 14px; font-weight: 600; color: rgba(255,255,255,0.55); }
+    .media-title { font-size: 14px; font-weight: 600; color: rgba(255, 255, 255, 0.55); }
     .media-controls { display: flex; align-items: center; justify-content: space-around; width: 100%; }
-    .media-controls svg { width: 22px; height: 22px; fill: rgba(255,255,255,0.85); }
+    .media-controls svg { width: 22px; height: 22px; fill: rgba(255, 255, 255, 0.85); }
 
-    .btn-1x1 { aspect-ratio: 1 / 1; display: grid; place-items: center; }
+    .btn-1x1 { display: grid; place-items: center; }
     .btn-1x1 svg { width: 28px; height: 28px; fill: #fff; transition: fill 0.15s ease; }
     .btn-1x1.active-white { background: rgba(255, 255, 255, 0.92); }
-    .btn-1x1.active-white svg { fill: #0a84ff; }
+    .btn-1x1.active-white svg { fill: var(--accent-blue); }
     .btn-1x1.active-red { background: rgba(255, 255, 255, 0.92); }
-    .btn-1x1.active-red svg { fill: #ff3b30; }
-    .btn-1x1.active-blue { background: #0a84ff; }
+    .btn-1x1.active-red svg { fill: var(--accent-red); }
+    .btn-1x1.active-blue { background: var(--accent-blue); }
 
     .pill-2x1 {
       grid-column: span 2;
       display: flex;
       align-items: center;
       gap: 10px;
-      padding: 0 16px;
-      height: 100%;
+      padding: 0 14px;
     }
     .pill-icon {
-      width: 34px; height: 34px;
+      width: 34px;
+      height: 34px;
       border-radius: 50%;
-      background: rgba(255,255,255,0.14);
-      display: grid; place-items: center;
+      background: rgba(255, 255, 255, 0.14);
+      display: grid;
+      place-items: center;
       flex-shrink: 0;
+      transition: background 0.15s ease;
     }
     .pill-icon svg { width: 18px; height: 18px; fill: #fff; }
-    .pill-label { font-size: 13px; font-weight: 600; }
-    .pill-2x1.active-purple { background: rgba(255, 255, 255, 0.92); color: #5e5ce6; }
-    .pill-2x1.active-purple .pill-icon { background: #5e5ce6; }
+    .pill-label {
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1.15;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .pill-2x1.active-purple { background: rgba(255, 255, 255, 0.92); color: var(--accent-purple); }
+    .pill-2x1.active-purple .pill-icon { background: var(--accent-purple); }
 
     .slider-1x2 {
       grid-row: span 2;
-      position: relative;
       display: flex;
       align-items: flex-end;
       justify-content: center;
-      background: rgba(38, 38, 42, 0.62);
-      border-radius: 22px;
-      overflow: hidden;
     }
     .slider-fill {
       position: absolute;
-      left: 0; right: 0; bottom: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
       height: 55%;
       background: rgba(255, 255, 255, 0.92);
       transition: height 0.22s cubic-bezier(0.22, 1, 0.36, 1);
@@ -215,31 +255,42 @@ Export
       position: relative;
       z-index: 2;
       margin-bottom: 18px;
-      width: 26px; height: 26px;
+      width: 26px;
+      height: 26px;
       fill: #3a3a3c;
       transition: fill 0.15s ease;
     }
-    .slider-1x2.low .slider-icon { fill: rgba(255,255,255,0.85); }
+    .slider-1x2.low .slider-icon { fill: rgba(255, 255, 255, 0.85); }
 
-    /* Practice Mode Key HUD (Hidden during real show!) */
+    /* Practice Mode Key HUD */
     #practiceHud {
       position: fixed;
-      bottom: 18px;
+      bottom: max(18px, env(safe-area-inset-bottom));
       left: 50%;
       transform: translateX(-50%);
-      background: rgba(16, 185, 129, 0.92);
-      color: #000;
+      background: rgba(16, 185, 129, 0.94);
+      color: #04130c;
       font-weight: 800;
-      font-size: 15px;
-      padding: 8px 18px;
+      font-size: 14px;
+      padding: 9px 18px;
       border-radius: 999px;
       z-index: 60;
       display: none;
       white-space: nowrap;
-      box-shadow: 0 8px 20px rgba(0,0,0,0.45);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+      pointer-events: none;
     }
 
-    #glitchCanvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 40; display: none; }
+    #glitchCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 40;
+      display: none;
+      pointer-events: none;
+    }
+
     #deadScreen {
       position: fixed;
       inset: 0;
@@ -250,9 +301,10 @@ Export
       justify-content: center;
     }
     .apple-spinner {
-      width: 28px; height: 28px;
-      border: 2.5px solid rgba(255,255,255,0.18);
-      border-top-color: rgba(255,255,255,0.85);
+      width: 28px;
+      height: 28px;
+      border: 2.5px solid rgba(255, 255, 255, 0.18);
+      border-top-color: rgba(255, 255, 255, 0.85);
       border-radius: 50%;
       animation: spin 0.9s linear infinite;
     }
@@ -260,8 +312,10 @@ Export
 
     #cueDot {
       position: fixed;
-      right: 10px; bottom: 10px;
-      width: 5px; height: 5px;
+      right: 10px;
+      bottom: 10px;
+      width: 5px;
+      height: 5px;
       border-radius: 50%;
       background: #ef4444;
       opacity: 0;
@@ -271,13 +325,14 @@ Export
     }
     #cueDot.pulse { opacity: 0.55; }
 
-    .shake { animation: shakeAnim 0.08s infinite; }
+    /* Shake applies to both UI & Glitch canvas with slight scale to hide viewport edges */
+    .shake { animation: shakeAnim 0.075s infinite; }
     @keyframes shakeAnim {
-      0% { transform: translate(0, 0); }
-      25% { transform: translate(-5px, 3px); }
-      50% { transform: translate(5px, -3px); }
-      75% { transform: translate(-3px, -5px); }
-      100% { transform: translate(3px, 5px); }
+      0% { transform: translate(0, 0) scale(1.03); }
+      25% { transform: translate(-6px, 4px) scale(1.03); }
+      50% { transform: translate(6px, -4px) scale(1.03); }
+      75% { transform: translate(-4px, -6px) scale(1.03); }
+      100% { transform: translate(4px, 6px) scale(1.03); }
     }
 
     /* Secret Settings Panel */
@@ -289,49 +344,84 @@ Export
       z-index: 100;
       display: none;
       flex-direction: column;
-      padding: 22px 16px 40px;
+      padding: max(22px, env(safe-area-inset-top)) 16px max(40px, env(safe-area-inset-bottom));
       overflow-y: auto;
       touch-action: pan-y;
     }
     .sp-head {
-      display: flex; justify-content: space-between; align-items: center;
-      padding-bottom: 12px; border-bottom: 1px solid #27272a; margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #27272a;
+      margin-bottom: 14px;
     }
+    .sp-head h2 { font-size: 18px; }
     .sp-card {
-      background: #14151a; border: 1px solid #27272a;
-      border-radius: 14px; padding: 14px; margin-bottom: 12px;
+      background: #14151a;
+      border: 1px solid #27272a;
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 12px;
     }
     .sp-row {
-      display: flex; justify-content: space-between; align-items: center;
-      padding: 8px 0; border-bottom: 1px solid #22242c;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 9px 0;
+      border-bottom: 1px solid #22242c;
       font-size: 13px;
     }
     .sp-row:last-child { border-bottom: none; }
     .sp-row select {
-      background: #1f222b; color: #fff; border: 1px solid #374151;
-      padding: 6px 10px; border-radius: 8px; font-size: 13px;
+      background: #1f222b;
+      color: #fff;
+      border: 1px solid #374151;
+      padding: 7px 10px;
+      border-radius: 8px;
+      font-size: 13px;
     }
     .sp-btn {
-      border: none; border-radius: 10px; padding: 10px 16px;
-      font-size: 14px; font-weight: 600; color: #fff; background: #10b981; cursor: pointer;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 16px;
+      font-size: 14px;
+      font-weight: 600;
+      color: #fff;
+      background: #10b981;
+      cursor: pointer;
     }
+    .sp-btn.secondary {
+      background: #27272a;
+      font-size: 13px;
+      padding: 7px 12px;
+    }
+    .sp-btn:active { opacity: 0.8; transform: scale(0.97); }
     .key-table {
-      width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 6px;
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      margin-top: 6px;
     }
     .key-table td {
-      padding: 6px 4px; border-bottom: 1px solid #22242c; color: #d4d4d8;
+      padding: 6px 4px;
+      border-bottom: 1px solid #22242c;
+      color: #d4d4d8;
     }
-    .key-table td:first-child { color: #34d399; font-weight: 700; width: 72px; }
+    .key-table tr:last-child td { border-bottom: none; }
+    .key-table td:first-child { color: #34d399; font-weight: 700; width: 76px; }
   </style>
 </head>
 <body class="ios18">
 
-  <div id="backdrop"></div>
-  <div id="brightnessOverlay"></div>
-  <div id="flashOverlay"></div>
+  <div id="backdrop" aria-hidden="true"></div>
+  <div id="brightnessOverlay" aria-hidden="true"></div>
+  <div id="flashOverlay" aria-hidden="true"></div>
 
   <!-- Authentic iOS Control Center -->
-  <div id="ccContainer">
+  <main id="ccContainer">
     <div class="status-bar">
       <div id="clockText">9:41</div>
       <div class="status-icons">
@@ -363,7 +453,7 @@ Export
       <div class="tile btn-1x1" id="btnMirror"><svg viewBox="0 0 24 24"><path d="M21 3H3c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h5v2h8v-2h5c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 14H3V5h18v12z"/></svg></div>
 
       <div class="tile slider-1x2" id="sliderBrightness">
-        <div class="slider-fill" id="fillBrightness" style="height: 60%;"></div>
+        <div class="slider-fill" id="fillBrightness" style="height: 65%;"></div>
         <svg class="slider-icon" viewBox="0 0 24 24"><path d="M12 7c-2.76 0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5zM2 13h2c.55 0 1-.45 1-1s-.45-1-1-1H2c-.55 0-1 .45-1 1s.45 1 1 1zm18 0h2c.55 0 1-.45 1-1s-.45-1-1-1h-2c-.55 0-1 .45-1 1s.45 1 1 1zM11 2v2c0 .55.45 1 1 1s1-.45 1-1V2c0-.55-.45-1-1-1s-1 .45-1 1zm0 18v2c0 .55.45 1 1 1s1-.45 1-1v-2c0-.55-.45-1-1-1s-1 .45-1 1z"/></svg>
       </div>
 
@@ -382,35 +472,35 @@ Export
       <div class="tile btn-1x1" id="btnCalc"><svg viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM7 7h4v2H7V7zm6 0h4v2h-4V7zm-6 4h4v2H7v-2zm6 0h4v2h-4v-2zm-6 4h4v2H7v-2zm6 0h4v2h-4v-2z"/></svg></div>
       <div class="tile btn-1x1" id="btnCamera"><svg viewBox="0 0 24 24"><path d="M12 15.2a3.2 3.2 0 100-6.4 3.2 3.2 0 000 6.4z"/><path d="M9 2L7.17 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2h-3.17L15 2H9zm3 15c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z"/></svg></div>
     </div>
-  </div>
+  </main>
 
   <!-- Practice Mode HUD -->
-  <div id="practiceHud">Wait 3s...</div>
+  <div id="practiceHud">Wait 3.0s...</div>
 
   <!-- Glitch & Blackout -->
-  <canvas id="glitchCanvas"></canvas>
+  <canvas id="glitchCanvas" aria-hidden="true"></canvas>
   <div id="deadScreen"><div class="apple-spinner" id="deadSpinner"></div></div>
-  <div id="cueDot"></div>
+  <div id="cueDot" aria-hidden="true"></div>
 
   <!-- Secret Settings Panel (Triple-tap top-left) -->
-  <div id="settingsPanel">
+  <section id="settingsPanel" aria-label="Secret Settings">
     <div class="sp-head">
       <h2>🎩 Rhythm Key (1s Sync)</h2>
-      <button class="sp-btn" id="btnReplay">ပြန်စမည် ▶</button>
+      <button class="sp-btn" id="btnReplay" type="button">ပြန်စမည် ▶</button>
     </div>
 
     <div class="sp-card">
       <div class="sp-row">
         <span>iOS ဒီဇိုင်း</span>
         <select id="styleSelect">
-          <option value="ios18" selected>iOS 18 (အဝိုင်း)</option>
+          <option value="ios18">iOS 18 (အဝိုင်း)</option>
           <option value="ios17">iOS 17 (လေးထောင့်ဝိုင်း)</option>
         </select>
       </div>
       <div class="sp-row">
         <span>စတင်ချိန် စောင့်မည့်စက္ကန့် (Start Wait)</span>
         <select id="startWaitSelect">
-          <option value="3000" selected>3.0s (iOS Shortcut အတိအကျ)</option>
+          <option value="3000">3.0s (iOS Shortcut အတိအကျ)</option>
           <option value="1500">1.5s (အမြန်)</option>
           <option value="900">0.9s (ချက်ချင်း)</option>
         </select>
@@ -418,7 +508,7 @@ Export
       <div class="sp-row">
         <span>စည်းချက်အမြန်နှုန်း (Tempo)</span>
         <select id="tempoSelect">
-          <option value="1000" selected>1.0s (iOS Shortcut Wait 1s)</option>
+          <option value="1000">1.0s (iOS Shortcut Wait 1s)</option>
           <option value="650">0.65s (အလတ်)</option>
           <option value="500">0.5s (မြန်)</option>
         </select>
@@ -426,9 +516,13 @@ Export
       <div class="sp-row">
         <span>လေ့ကျင့်ရန် Key ပြမည် (Practice HUD)</span>
         <select id="practiceSelect">
-          <option value="off" selected>ပိတ်မည် (Show Mode)</option>
+          <option value="off">ပိတ်မည် (Show Mode)</option>
           <option value="on">ဖွင့်မည် (လေ့ကျင့်ရန်)</option>
         </select>
+      </div>
+      <div class="sp-row">
+        <span>iOS Safari အသံကြိုဖွင့်/စမ်းရန်</span>
+        <button class="sp-btn secondary" id="btnTestAudio" type="button">အသံစမ်းမည် 🔊</button>
       </div>
     </div>
 
@@ -446,276 +540,468 @@ Export
         <tr><td>၂ - ၁</td><td>Reset Toggles + Blackout → Dead Screen (1s)</td></tr>
       </table>
     </div>
-  </div>
+  </section>
 
   <script>
-    const cc = document.getElementById("ccContainer");
-    const clockText = document.getElementById("clockText");
-    const netLabel = document.getElementById("netLabel");
-    const statusWifi = document.getElementById("statusWifi");
-    const brightnessOverlay = document.getElementById("brightnessOverlay");
-    const flashOverlay = document.getElementById("flashOverlay");
+    (() => {
+      "use strict";
 
-    const btnAirplane = document.getElementById("btnAirplane");
-    const btnCellular = document.getElementById("btnCellular");
-    const btnWifi = document.getElementById("btnWifi");
-    const btnBt = document.getElementById("btnBt");
-    const btnRotate = document.getElementById("btnRotate");
-    const btnMirror = document.getElementById("btnMirror");
-    const btnFocus = document.getElementById("btnFocus");
-    const focusLabel = document.getElementById("focusLabel");
-    const btnFlash = document.getElementById("btnFlash");
+      // 1. Safe LocalStorage Wrapper
+      const Storage = {
+        get(key, fallback) {
+          try {
+            const val = localStorage.getItem(key);
+            return val !== null ? val : fallback;
+          } catch {
+            return fallback;
+          }
+        },
+        set(key, val) {
+          try {
+            localStorage.setItem(key, String(val));
+          } catch {}
+        }
+      };
 
-    const sliderBrightness = document.getElementById("sliderBrightness");
-    const fillBrightness = document.getElementById("fillBrightness");
-    const sliderVolume = document.getElementById("sliderVolume");
-    const fillVolume = document.getElementById("fillVolume");
+      // 2. Cached DOM References
+      const $ = (id) => document.getElementById(id);
+      const DOM = {
+        cc: $("ccContainer"),
+        clockText: $("clockText"),
+        netLabel: $("netLabel"),
+        statusWifi: $("statusWifi"),
+        brightnessOverlay: $("brightnessOverlay"),
+        flashOverlay: $("flashOverlay"),
+        btnAirplane: $("btnAirplane"),
+        btnCellular: $("btnCellular"),
+        btnWifi: $("btnWifi"),
+        btnBt: $("btnBt"),
+        btnRotate: $("btnRotate"),
+        btnMirror: $("btnMirror"),
+        btnFocus: $("btnFocus"),
+        focusLabel: $("focusLabel"),
+        btnFlash: $("btnFlash"),
+        sliderBrightness: $("sliderBrightness"),
+        fillBrightness: $("fillBrightness"),
+        sliderVolume: $("sliderVolume"),
+        fillVolume: $("fillVolume"),
+        practiceHud: $("practiceHud"),
+        canvas: $("glitchCanvas"),
+        deadScreen: $("deadScreen"),
+        deadSpinner: $("deadSpinner"),
+        cueDot: $("cueDot"),
+        settingsPanel: $("settingsPanel"),
+        styleSelect: $("styleSelect"),
+        startWaitSelect: $("startWaitSelect"),
+        tempoSelect: $("tempoSelect"),
+        practiceSelect: $("practiceSelect"),
+        btnReplay: $("btnReplay"),
+        btnTestAudio: $("btnTestAudio")
+      };
 
-    const practiceHud = document.getElementById("practiceHud");
-    const canvas = document.getElementById("glitchCanvas");
-    const ctx = canvas.getContext("2d");
-    const deadScreen = document.getElementById("deadScreen");
-    const deadSpinner = document.getElementById("deadSpinner");
-    const cueDot = document.getElementById("cueDot");
+      const ctx = DOM.canvas.getContext("2d");
 
-    const settingsPanel = document.getElementById("settingsPanel");
-    const styleSelect = document.getElementById("styleSelect");
-    const startWaitSelect = document.getElementById("startWaitSelect");
-    const tempoSelect = document.getElementById("tempoSelect");
-    const practiceSelect = document.getElementById("practiceSelect");
+      // 3. App State & Settings
+      const state = {
+        iosStyle: Storage.get("cck2_style", "ios18"),
+        startWaitMs: Number(Storage.get("cck2_start_wait", "3000")) || 3000,
+        beatMs: Number(Storage.get("cck2_tempo", "1000")) || 1000,
+        practiceMode: Storage.get("cck2_practice", "off"),
+        timers: [],
+        countdownInterval: null,
+        glitchAnimId: null,
+        wakeLock: null
+      };
 
-    let timers = [];
-    let animId = null;
-    let audioCtx = null;
+      // Sync UI dropdowns with saved state
+      DOM.styleSelect.value = state.iosStyle;
+      DOM.startWaitSelect.value = String(state.startWaitMs);
+      DOM.tempoSelect.value = String(state.beatMs);
+      DOM.practiceSelect.value = state.practiceMode;
+      document.body.className = state.iosStyle;
 
-    let iosStyle = localStorage.getItem("cck2_style") || "ios18";
-    let startWaitMs = parseInt(localStorage.getItem("cck2_start_wait") || "3000", 10);
-    let beatMs = parseInt(localStorage.getItem("cck2_tempo") || "1000", 10);
-    let practiceMode = localStorage.getItem("cck2_practice") || "off";
+      // 4. Audio Engine (Safe unlock & clean node disposal)
+      const AudioEngine = {
+        ctx: null,
+        unlock() {
+          try {
+            if (!this.ctx) {
+              const Ctx = window.AudioContext || window.webkitAudioContext;
+              if (Ctx) this.ctx = new Ctx();
+            }
+            if (this.ctx && this.ctx.state === "suspended") {
+              this.ctx.resume();
+            }
+          } catch {}
+        },
+        play(freq = 750, dur = 0.04, type = "sine", vol = 0.12) {
+          try {
+            this.unlock();
+            if (!this.ctx) return;
+            const now = this.ctx.currentTime;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, now);
+            gain.gain.setValueAtTime(vol, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.onended = () => {
+              osc.disconnect();
+              gain.disconnect();
+            };
+            osc.start(now);
+            osc.stop(now + dur);
+          } catch {}
+        }
+      };
 
-    styleSelect.value = iosStyle;
-    startWaitSelect.value = String(startWaitMs);
-    tempoSelect.value = String(beatMs);
-    practiceSelect.value = practiceMode;
-    document.body.className = iosStyle;
-
-    styleSelect.addEventListener("change", () => {
-      iosStyle = styleSelect.value;
-      localStorage.setItem("cck2_style", iosStyle);
-      document.body.className = iosStyle;
-    });
-    startWaitSelect.addEventListener("change", () => {
-      startWaitMs = parseInt(startWaitSelect.value, 10);
-      localStorage.setItem("cck2_start_wait", String(startWaitMs));
-    });
-    tempoSelect.addEventListener("change", () => {
-      beatMs = parseInt(tempoSelect.value, 10);
-      localStorage.setItem("cck2_tempo", String(beatMs));
-    });
-    practiceSelect.addEventListener("change", () => {
-      practiceMode = practiceSelect.value;
-      localStorage.setItem("cck2_practice", practiceMode);
-    });
-
-    function updateClock() {
-      const now = new Date();
-      let h = now.getHours() % 12 || 12;
-      const m = String(now.getMinutes()).padStart(2, "0");
-      clockText.textContent = `${h}:${m}`;
-    }
-    updateClock();
-
-    function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
-    window.addEventListener("resize", resize);
-    resize();
-
-    function vibrate(p) { if (navigator.vibrate) navigator.vibrate(p); }
-
-    function playClick(freq = 750, dur = 0.04, type = "sine", vol = 0.12) {
-      try {
-        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        if (audioCtx.state === "suspended") audioCtx.resume();
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = type;
-        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-        gain.gain.setValueAtTime(vol, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start();
-        osc.stop(audioCtx.currentTime + dur);
-      } catch (e) {}
-    }
-
-    function setBrightness(pct) {
-      fillBrightness.style.height = pct + "%";
-      sliderBrightness.classList.toggle("low", pct < 26);
-      brightnessOverlay.style.opacity = Math.max(0, (65 - pct) / 85).toFixed(2);
-    }
-
-    function setVolume(pct) {
-      fillVolume.style.height = pct + "%";
-      sliderVolume.classList.toggle("low", pct < 26);
-      playClick(300 + pct * 6, 0.05, "sine", 0.1);
-    }
-
-    function tapEl(el, fn) {
-      el.classList.add("pressed");
-      vibrate(22);
-      playClick(680, 0.035);
-      setTimeout(() => {
-        el.classList.remove("pressed");
-        if (fn) fn();
-      }, 110);
-    }
-
-    function showPractice(label) {
-      if (practiceMode === "on") {
-        practiceHud.style.display = "block";
-        practiceHud.textContent = label;
-      } else {
-        practiceHud.style.display = "none";
+      // 5. Screen Wake Lock (prevents auto-dimming during performance)
+      async function requestWakeLock() {
+        try {
+          if ("wakeLock" in navigator && !state.wakeLock) {
+            state.wakeLock = await navigator.wakeLock.request("screen");
+            state.wakeLock.addEventListener("release", () => { state.wakeLock = null; });
+          }
+        } catch {}
       }
-    }
 
-    function drawGlitch() {
-      const w = canvas.width, h = canvas.height;
-      ctx.fillStyle = Math.random() > 0.85 ? "#120014" : "#050507";
-      ctx.fillRect(0, 0, w, h);
-      const colors = ["#00ff66", "#ff0055", "#00e5ff", "#ffffff", "#ff00ff"];
-      for (let i = 0; i < 30; i++) {
-        ctx.fillStyle = colors[Math.floor(Math.random() * colors.length)];
-        ctx.fillRect(Math.random() * w, 0, Math.random() * 5 + 1, h);
+      // 6. DPR-Aware Glitch Canvas Engine
+      const GlitchEngine = {
+        width: 0,
+        height: 0,
+        colors: ["#00ff66", "#ff0055", "#00e5ff", "#ffffff", "#ff00ff"],
+        resize() {
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          this.width = window.innerWidth;
+          this.height = window.innerHeight;
+          DOM.canvas.width = Math.floor(this.width * dpr);
+          DOM.canvas.height = Math.floor(this.height * dpr);
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        },
+        draw() {
+          const w = this.width;
+          const h = this.height;
+          ctx.clearRect(0, 0, w, h);
+          // Semi-transparent base lets the shaking Control Center bleed through
+          ctx.fillStyle = Math.random() > 0.82 ? "rgba(24, 0, 28, 0.72)" : "rgba(5, 5, 10, 0.62)";
+          ctx.fillRect(0, 0, w, h);
+
+          for (let i = 0; i < 28; i++) {
+            ctx.fillStyle = this.colors[Math.floor(Math.random() * this.colors.length)];
+            ctx.fillRect(Math.random() * w, 0, Math.random() * 5 + 1, h);
+          }
+          for (let i = 0; i < 18; i++) {
+            ctx.fillStyle = "rgba(255, 255, 255, 0.78)";
+            ctx.fillRect(0, Math.random() * h, w, Math.random() * 18 + 2);
+          }
+          state.glitchAnimId = requestAnimationFrame(() => this.draw());
+        },
+        start() {
+          this.stop();
+          DOM.canvas.style.display = "block";
+          this.draw();
+        },
+        stop() {
+          if (state.glitchAnimId !== null) {
+            cancelAnimationFrame(state.glitchAnimId);
+            state.glitchAnimId = null;
+          }
+          DOM.canvas.style.display = "none";
+          DOM.canvas.classList.remove("shake");
+        }
+      };
+
+      // 7. Utility Helpers
+      function schedule(fn, delay) {
+        const id = setTimeout(fn, delay);
+        state.timers.push(id);
+        return id;
       }
-      for (let i = 0; i < 20; i++) {
-        ctx.fillStyle = "rgba(255,255,255,0.75)";
-        ctx.fillRect(0, Math.random() * h, w, Math.random() * 20 + 2);
+
+      function clearAll() {
+        state.timers.forEach(clearTimeout);
+        state.timers = [];
+        if (state.countdownInterval !== null) {
+          clearInterval(state.countdownInterval);
+          state.countdownInterval = null;
+        }
+        GlitchEngine.stop();
+        DOM.cc.classList.remove("shake");
       }
-      animId = requestAnimationFrame(drawGlitch);
-    }
 
-    function clearAll() {
-      timers.forEach(t => clearTimeout(t));
-      timers = [];
-      if (animId) cancelAnimationFrame(animId);
-      animId = null;
-    }
+      function vibrate(pattern) {
+        if (navigator.vibrate) navigator.vibrate(pattern);
+      }
 
-    function startSequence() {
-      clearAll();
-      updateClock();
-      settingsPanel.style.display = "none";
-      cc.classList.remove("open", "shake");
-      canvas.style.display = "none";
-      deadScreen.style.display = "none";
-      deadSpinner.style.display = "block";
-      cueDot.classList.remove("pulse");
-      flashOverlay.style.opacity = "0";
-      practiceHud.style.display = "none";
+      function updateClock() {
+        const now = new Date();
+        const h = now.getHours() % 12 || 12;
+        const m = String(now.getMinutes()).padStart(2, "0");
+        DOM.clockText.textContent = `${h}:${m}`;
+      }
 
-      // Reset states
-      btnAirplane.classList.remove("active-orange");
-      btnCellular.classList.add("active-green");
-      btnWifi.classList.add("active-blue");
-      btnBt.classList.add("active-blue");
-      btnRotate.classList.remove("active-red");
-      btnMirror.classList.remove("active-white");
-      btnFocus.classList.remove("active-purple");
-      focusLabel.textContent = "Focus";
-      btnFlash.classList.remove("active-white");
-      netLabel.textContent = "5G";
-      statusWifi.style.opacity = "1";
-      setBrightness(65);
-      setVolume(45);
+      function setBrightness(pct) {
+        DOM.fillBrightness.style.height = `${pct}%`;
+        DOM.sliderBrightness.classList.toggle("low", pct < 26);
+        DOM.brightnessOverlay.style.opacity = Math.max(0, (65 - pct) / 85).toFixed(2);
+      }
 
-      // Slide Control Center down immediately so it's ready during the 3s wait
-      timers.push(setTimeout(() => {
-        cc.classList.add("open");
-        showPractice(`Wait ${(startWaitMs / 1000).toFixed(1)}s...`);
-      }, 150));
-
-      // Exact iOS Shortcut 1.0s cadence (no extra phrase gaps in 1s sync mode)
-      const B = beatMs;
-      let t = startWaitMs;
-
-      const steps = [
-        // Group 1: 3 - 3 - 1 (Wi-Fi & Bluetooth)
-        { key: "၃ [၃၃၁] Wi-Fi ပိတ်", dur: B, fn: () => tapEl(btnWifi, () => { btnWifi.classList.remove("active-blue"); statusWifi.style.opacity = "0.2"; }) },
-        { key: "၃ [၃၃၁] Wi-Fi ဖွင့်", dur: B, fn: () => tapEl(btnWifi, () => { btnWifi.classList.add("active-blue"); statusWifi.style.opacity = "1"; }) },
-        { key: "၁ [၃၃၁] Bluetooth ပိတ်", dur: B, fn: () => tapEl(btnBt, () => btnBt.classList.remove("active-blue")) },
-
-        // Group 2: 3 - 3 - 1 (Airplane & Cellular)
-        { key: "၃ [၃၃၁] Airplane ဖွင့်", dur: B, fn: () => tapEl(btnAirplane, () => { btnAirplane.classList.add("active-orange"); btnCellular.classList.remove("active-green"); netLabel.textContent = "✈️"; }) },
-        { key: "၃ [၃၃၁] Airplane ပိတ်", dur: B, fn: () => tapEl(btnAirplane, () => { btnAirplane.classList.remove("active-orange"); btnCellular.classList.add("active-green"); netLabel.textContent = "5G"; }) },
-        { key: "၁ [၃၃၁] Cellular ပိတ်", dur: B, fn: () => tapEl(btnCellular, () => { btnCellular.classList.remove("active-green"); netLabel.textContent = ""; }) },
-
-        // Group 3: 3 - 3 - 4 (Brightness 100% -> 10% -> 90%)
-        { key: "၃ [၃၃၄] Brightness 100%", dur: B, fn: () => { setBrightness(100); vibrate(20); } },
-        { key: "၃ [၃၃၄] Brightness 10%", dur: B, fn: () => { setBrightness(10); vibrate(20); } },
-        { key: "၄ [၃၃၄] Brightness 90%", dur: B, fn: () => { setBrightness(90); vibrate(20); } },
-
-        // Group 4: 2 - 1 (Volume 90% -> 20%)
-        { key: "၂ [၂၁] Volume 90%", dur: B, fn: () => { setVolume(90); vibrate(20); } },
-        { key: "၁ [၂၁] Volume 20%", dur: B, fn: () => { setVolume(20); vibrate(20); } },
-
-        // Group 5: 2 - 2 - 7 (Focus & Orientation & Vibrate)
-        { key: "၂ [၂၂၇] Focus ဖွင့်", dur: B, fn: () => tapEl(btnFocus, () => { btnFocus.classList.add("active-purple"); focusLabel.textContent = "Do Not Disturb"; }) },
-        { key: "၂ [၂၂၇] Rotation ဖွင့်", dur: B, fn: () => tapEl(btnRotate, () => btnRotate.classList.add("active-red")) },
-        { key: "၇ [၂၂၇] Vibrate / Mirror", dur: B, fn: () => tapEl(btnMirror, () => { btnMirror.classList.add("active-white"); vibrate(60); }) },
-
-        // Group 6: 2 - 2 - 7 (Flashlight On -> Off -> On)
-        { key: "၂ [၂၂၇] Flashlight ဖွင့်", dur: B, fn: () => tapEl(btnFlash, () => { btnFlash.classList.add("active-white"); flashOverlay.style.opacity = "0.45"; }) },
-        { key: "၂ [၂၂၇] Flashlight ပိတ်", dur: B, fn: () => tapEl(btnFlash, () => { btnFlash.classList.remove("active-white"); flashOverlay.style.opacity = "0"; }) },
-        { key: "၇ [၂၂၇] Flashlight ဖွင့်", dur: B, fn: () => tapEl(btnFlash, () => { btnFlash.classList.add("active-white"); flashOverlay.style.opacity = "0.55"; }) },
-
-        // Group 7: 5 - 3 - 4 (Repeat 3x Chaos -> matches iOS Shortcut rapid Repeat block)
-        { key: "၅ [၅၃၄] Chaos Flash", dur: Math.round(B * 0.45), fn: () => { flashOverlay.style.opacity = "0"; btnWifi.classList.remove("active-blue"); btnAirplane.classList.add("active-orange"); setBrightness(15); playClick(920, 0.08, "sawtooth", 0.16); vibrate(50); } },
-        { key: "၃ [၅၃၄] OLED Glitch", dur: Math.round(B * 0.45), fn: () => { brightnessOverlay.style.opacity = "0"; canvas.style.display = "block"; drawGlitch(); playClick(150, 0.25, "sawtooth", 0.2); vibrate(120); } },
-        { key: "၄ [၅၃၄] Screen Shake", dur: Math.round(B * 0.5), fn: () => { cc.classList.add("shake"); playClick(95, 0.35, "sawtooth", 0.24); vibrate([160, 40, 200]); } },
-
-        // Group 8: 2 - 1 (Reset + Wait 1s -> Lock Screen)
-        { key: "၂ [၂၁] Blackout (1s to Lock)", dur: B, fn: () => { if (animId) cancelAnimationFrame(animId); cc.classList.remove("shake"); canvas.style.display = "none"; deadScreen.style.display = "flex"; cueDot.classList.add("pulse"); vibrate(70); } },
-        { key: "၁ [၂၁] Dead Screen (Lock!)", dur: B, fn: () => { deadSpinner.style.display = "none"; setTimeout(() => cueDot.classList.remove("pulse"), 1400); } }
-      ];
-
-      steps.forEach((step) => {
-        const triggerTime = t;
-        timers.push(setTimeout(() => {
-          showPractice(step.key);
-          step.fn();
-        }, triggerTime));
-        t += step.dur;
-      });
-    }
-
-    window.addEventListener("touchstart", () => {
-      try {
-        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        if (audioCtx.state === "suspended") audioCtx.resume();
-      } catch (e) {}
-    }, { passive: true });
-
-    // Secret Settings: Triple-tap top-left corner
-    let taps = 0, tapTimer = null;
-    window.addEventListener("pointerdown", (e) => {
-      if (settingsPanel.style.display === "flex") return;
-      if (e.clientX < 95 && e.clientY < 95) {
-        taps++;
-        clearTimeout(tapTimer);
-        tapTimer = setTimeout(() => { taps = 0; }, 700);
-        if (taps >= 3) {
-          taps = 0;
-          clearAll();
-          cc.classList.remove("shake");
-          practiceHud.style.display = "none";
-          settingsPanel.style.display = "flex";
+      function setVolume(pct, silent = false) {
+        DOM.fillVolume.style.height = `${pct}%`;
+        DOM.sliderVolume.classList.toggle("low", pct < 26);
+        if (!silent) {
+          AudioEngine.play(300 + pct * 6, 0.05, "sine", 0.1);
         }
       }
-    });
 
-    document.getElementById("btnReplay").addEventListener("click", startSequence);
-    startSequence();
+      function tapEl(el, fn) {
+        el.classList.add("pressed");
+        vibrate(22);
+        AudioEngine.play(680, 0.035);
+        schedule(() => {
+          el.classList.remove("pressed");
+          if (fn) fn();
+        }, 110);
+      }
+
+      function showPractice(label) {
+        if (state.practiceMode === "on") {
+          DOM.practiceHud.style.display = "block";
+          DOM.practiceHud.textContent = label;
+        } else {
+          DOM.practiceHud.style.display = "none";
+        }
+      }
+
+      function startWaitCountdown(durationMs) {
+        if (state.practiceMode !== "on") return;
+        const endAt = performance.now() + durationMs;
+        showPractice(`Wait ${(durationMs / 1000).toFixed(1)}s...`);
+        state.countdownInterval = setInterval(() => {
+          const left = Math.max(0, endAt - performance.now());
+          if (left <= 50) {
+            clearInterval(state.countdownInterval);
+            state.countdownInterval = null;
+            return;
+          }
+          showPractice(`Wait ${(left / 1000).toFixed(1)}s...`);
+        }, 100);
+      }
+
+      // 8. Main Sequence Runner
+      function resetUI() {
+        DOM.settingsPanel.style.display = "none";
+        DOM.cc.classList.remove("open", "shake");
+        DOM.deadScreen.style.display = "none";
+        DOM.deadSpinner.style.display = "block";
+        DOM.cueDot.classList.remove("pulse");
+        DOM.flashOverlay.style.opacity = "0";
+        DOM.brightnessOverlay.style.opacity = "0";
+        DOM.practiceHud.style.display = "none";
+
+        DOM.btnAirplane.classList.remove("active-orange", "pressed");
+        DOM.btnCellular.classList.add("active-green");
+        DOM.btnCellular.classList.remove("pressed");
+        DOM.btnWifi.classList.add("active-blue");
+        DOM.btnWifi.classList.remove("pressed");
+        DOM.btnBt.classList.add("active-blue");
+        DOM.btnBt.classList.remove("pressed");
+        DOM.btnRotate.classList.remove("active-red", "pressed");
+        DOM.btnMirror.classList.remove("active-white", "pressed");
+        DOM.btnFocus.classList.remove("active-purple", "pressed");
+        DOM.focusLabel.textContent = "Focus";
+        DOM.btnFlash.classList.remove("active-white", "pressed");
+        DOM.netLabel.textContent = "5G";
+        DOM.statusWifi.style.opacity = "1";
+
+        setBrightness(65);
+        setVolume(45, true); // Silent on reset
+      }
+
+      function startSequence() {
+        clearAll();
+        updateClock();
+        resetUI();
+        requestWakeLock();
+
+        // Slide Control Center down immediately during the start wait
+        schedule(() => {
+          DOM.cc.classList.add("open");
+          startWaitCountdown(state.startWaitMs - 150);
+        }, 150);
+
+        const B = state.beatMs;
+        let t = state.startWaitMs;
+
+        const steps = [
+          // Group 1: 3 - 3 - 1 (Wi-Fi & Bluetooth)
+          { key: "၃ [၃၃၁] Wi-Fi ပိတ်", dur: B, fn: () => tapEl(DOM.btnWifi, () => { DOM.btnWifi.classList.remove("active-blue"); DOM.statusWifi.style.opacity = "0.2"; }) },
+          { key: "၃ [၃၃၁] Wi-Fi ဖွင့်", dur: B, fn: () => tapEl(DOM.btnWifi, () => { DOM.btnWifi.classList.add("active-blue"); DOM.statusWifi.style.opacity = "1"; }) },
+          { key: "၁ [၃၃၁] Bluetooth ပိတ်", dur: B, fn: () => tapEl(DOM.btnBt, () => DOM.btnBt.classList.remove("active-blue")) },
+
+          // Group 2: 3 - 3 - 1 (Airplane & Cellular)
+          { key: "၃ [၃၃၁] Airplane ဖွင့်", dur: B, fn: () => tapEl(DOM.btnAirplane, () => { DOM.btnAirplane.classList.add("active-orange"); DOM.btnCellular.classList.remove("active-green"); DOM.netLabel.textContent = "✈️"; }) },
+          { key: "၃ [၃၃၁] Airplane ပိတ်", dur: B, fn: () => tapEl(DOM.btnAirplane, () => { DOM.btnAirplane.classList.remove("active-orange"); DOM.btnCellular.classList.add("active-green"); DOM.netLabel.textContent = "5G"; }) },
+          { key: "၁ [၃၃၁] Cellular ပိတ်", dur: B, fn: () => tapEl(DOM.btnCellular, () => { DOM.btnCellular.classList.remove("active-green"); DOM.netLabel.textContent = ""; }) },
+
+          // Group 3: 3 - 3 - 4 (Brightness)
+          { key: "၃ [၃၃၄] Brightness 100%", dur: B, fn: () => { setBrightness(100); vibrate(20); } },
+          { key: "၃ [၃၃၄] Brightness 10%", dur: B, fn: () => { setBrightness(10); vibrate(20); } },
+          { key: "၄ [၃၃၄] Brightness 90%", dur: B, fn: () => { setBrightness(90); vibrate(20); } },
+
+          // Group 4: 2 - 1 (Volume)
+          { key: "၂ [၂၁] Volume 90%", dur: B, fn: () => { setVolume(90); vibrate(20); } },
+          { key: "၁ [၂၁] Volume 20%", dur: B, fn: () => { setVolume(20); vibrate(20); } },
+
+          // Group 5: 2 - 2 - 7 (Focus, Rotation, Mirror)
+          { key: "၂ [၂၂၇] Focus ဖွင့်", dur: B, fn: () => tapEl(DOM.btnFocus, () => { DOM.btnFocus.classList.add("active-purple"); DOM.focusLabel.textContent = "Do Not Disturb"; }) },
+          { key: "၂ [၂၂၇] Rotation ဖွင့်", dur: B, fn: () => tapEl(DOM.btnRotate, () => DOM.btnRotate.classList.add("active-red")) },
+          { key: "၇ [၂၂၇] Vibrate / Mirror", dur: B, fn: () => tapEl(DOM.btnMirror, () => { DOM.btnMirror.classList.add("active-white"); vibrate(60); }) },
+
+          // Group 6: 2 - 2 - 7 (Flashlight)
+          { key: "၂ [၂၂၇] Flashlight ဖွင့်", dur: B, fn: () => tapEl(DOM.btnFlash, () => { DOM.btnFlash.classList.add("active-white"); DOM.flashOverlay.style.opacity = "0.45"; }) },
+          { key: "၂ [၂၂၇] Flashlight ပိတ်", dur: B, fn: () => tapEl(DOM.btnFlash, () => { DOM.btnFlash.classList.remove("active-white"); DOM.flashOverlay.style.opacity = "0"; }) },
+          { key: "၇ [၂၂၇] Flashlight ဖွင့်", dur: B, fn: () => tapEl(DOM.btnFlash, () => { DOM.btnFlash.classList.add("active-white"); DOM.flashOverlay.style.opacity = "0.55"; }) },
+
+          // Group 7: 5 - 3 - 4 (Chaos -> Glitch -> Visible Shake)
+          {
+            key: "၅ [၅၃၄] Chaos Flash",
+            dur: Math.round(B * 0.45),
+            fn: () => {
+              DOM.flashOverlay.style.opacity = "0";
+              DOM.btnWifi.classList.remove("active-blue");
+              DOM.btnAirplane.classList.add("active-orange");
+              setBrightness(15);
+              AudioEngine.play(920, 0.08, "sawtooth", 0.16);
+              vibrate(50);
+            }
+          },
+          {
+            key: "၃ [၅၃၄] OLED Glitch",
+            dur: Math.round(B * 0.45),
+            fn: () => {
+              DOM.brightnessOverlay.style.opacity = "0";
+              GlitchEngine.start();
+              AudioEngine.play(150, 0.25, "sawtooth", 0.2);
+              vibrate(120);
+            }
+          },
+          {
+            key: "၄ [၅၃၄] Screen Shake",
+            dur: Math.round(B * 0.5),
+            fn: () => {
+              DOM.cc.classList.add("shake");
+              DOM.canvas.classList.add("shake");
+              AudioEngine.play(95, 0.35, "sawtooth", 0.24);
+              vibrate([160, 40, 200]);
+            }
+          },
+
+          // Group 8: 2 - 1 (Blackout -> Dead Screen)
+          {
+            key: "၂ [၂၁] Blackout (1s to Lock)",
+            dur: B,
+            fn: () => {
+              GlitchEngine.stop();
+              DOM.cc.classList.remove("shake");
+              DOM.flashOverlay.style.opacity = "0";
+              DOM.brightnessOverlay.style.opacity = "0";
+              DOM.deadScreen.style.display = "flex";
+              DOM.cueDot.classList.add("pulse");
+              vibrate(70);
+            }
+          },
+          {
+            key: "၁ [၂၁] Dead Screen (Lock!)",
+            dur: B,
+            fn: () => {
+              DOM.deadSpinner.style.display = "none";
+              schedule(() => DOM.cueDot.classList.remove("pulse"), 1400);
+            }
+          }
+        ];
+
+        steps.forEach((step) => {
+          const triggerTime = t;
+          schedule(() => {
+            if (state.countdownInterval !== null) {
+              clearInterval(state.countdownInterval);
+              state.countdownInterval = null;
+            }
+            showPractice(step.key);
+            step.fn();
+          }, triggerTime);
+          t += step.dur;
+        });
+      }
+
+      // 9. Event Listeners
+      DOM.styleSelect.addEventListener("change", () => {
+        state.iosStyle = DOM.styleSelect.value;
+        Storage.set("cck2_style", state.iosStyle);
+        document.body.className = state.iosStyle;
+      });
+      DOM.startWaitSelect.addEventListener("change", () => {
+        state.startWaitMs = Number(DOM.startWaitSelect.value) || 3000;
+        Storage.set("cck2_start_wait", state.startWaitMs);
+      });
+      DOM.tempoSelect.addEventListener("change", () => {
+        state.beatMs = Number(DOM.tempoSelect.value) || 1000;
+        Storage.set("cck2_tempo", state.beatMs);
+      });
+      DOM.practiceSelect.addEventListener("change", () => {
+        state.practiceMode = DOM.practiceSelect.value;
+        Storage.set("cck2_practice", state.practiceMode);
+      });
+
+      DOM.btnTestAudio.addEventListener("click", () => {
+        AudioEngine.play(820, 0.08, "sine", 0.16);
+        vibrate(25);
+      });
+
+      DOM.btnReplay.addEventListener("click", () => {
+        AudioEngine.unlock();
+        startSequence();
+      });
+
+      // Unlock AudioContext on first user interaction
+      window.addEventListener("pointerdown", () => AudioEngine.unlock(), { passive: true });
+
+      // Keep clock synced & handle resize
+      window.addEventListener("resize", () => GlitchEngine.resize());
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible") {
+          updateClock();
+          requestWakeLock();
+        }
+      });
+
+      // Secret Settings: Triple-tap top-left corner
+      let taps = 0;
+      let tapTimer = null;
+      window.addEventListener("pointerdown", (e) => {
+        if (DOM.settingsPanel.style.display === "flex") return;
+        if (e.clientX < 95 && e.clientY < 95) {
+          taps++;
+          clearTimeout(tapTimer);
+          tapTimer = setTimeout(() => { taps = 0; }, 700);
+          if (taps >= 3) {
+            taps = 0;
+            clearAll();
+            DOM.practiceHud.style.display = "none";
+            DOM.settingsPanel.style.display = "flex";
+          }
+        }
+      });
+
+      // Initialize
+      GlitchEngine.resize();
+      updateClock();
+      setInterval(updateClock, 15000);
+      startSequence();
+    })();
   </script>
 </body>
 </html>
